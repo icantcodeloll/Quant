@@ -97,8 +97,8 @@ regime = get_halving_regime(latest_date)
 spy_price, spy_ma = data["SPY"].iloc[-1], data["SPY"].rolling(window=100).mean().iloc[-1]
 gld_price, gld_ma = data["GLD"].iloc[-1], data["GLD"].rolling(window=200).mean().iloc[-1]
 btc_price = data["BTC-USD"].iloc[-1]
-donchian_high_prior = data["BTC-USD"].rolling(window=20).max().iloc[-3]
-btc_yesterday = data["BTC-USD"].iloc[-2]
+donchian_high_prior = data["BTC-USD"].rolling(window=50).max().iloc[-2]
+btc_yesterday = data["BTC-USD"].iloc[-1]
 
 # ------------------------------------------
 # TAB 1: LIVE SIGNALS & ORDERS MATRIX
@@ -119,9 +119,9 @@ with tab1:
 
     gld_signal = 1 if gld_price > gld_ma else 0
 
-    target_spy = 0.27 * spy_signal
-    target_btc = (0.45 * rot_signal_btc) + (0.20 * donchian_signal)
-    target_gld = (0.45 * rot_signal_gld) + (0.08 * gld_signal)
+    target_spy = 0.35 * spy_signal
+    target_btc = (0.40 * rot_signal_btc) + (0.10 * donchian_signal)
+    target_gld = (0.40 * rot_signal_gld) + (0.15 * gld_signal)
     target_cash = 1.0 - (target_spy + target_btc + target_gld)
 
     c1, c2, c3, c4 = st.columns(4)
@@ -253,7 +253,7 @@ with tab3:
             strategy_returns["S1_Gold_Inflation"] = (bt_data["GLD"].pct_change().fillna(0) * gld_sig) - (gld_sig.diff().abs().fillna(0) * 0.0004)
             
             # S3 BTC Donchian
-            d_h = bt_data["BTC-USD"].rolling(window=20).max()
+            d_h = bt_data["BTC-USD"].rolling(window=50).max()
             donch_sig = pd.Series(np.where(regimes_bt == "CYCLICAL_BEAR", 0, np.where(bt_data["BTC-USD"] >= d_h.shift(1), 1, 0)), index=bt_data.index).shift(1).fillna(0)
             strategy_signals["S3_BTC_Donchian"] = donch_sig
             strategy_returns["S3_BTC_Donchian"] = (bt_data["BTC-USD"].pct_change().fillna(0) * donch_sig) - (donch_sig.diff().abs().fillna(0) * 0.0012)
@@ -261,7 +261,7 @@ with tab3:
             strategy_returns = strategy_returns.loc[bt_start:]
             strategy_signals = strategy_signals.loc[bt_start:]
             
-            weights = {"S1_SPY_Momentum": 0.27, "S1_BTC_GLD_Rotation": 0.45, "S1_Gold_Inflation": 0.08, "S3_BTC_Donchian": 0.20}
+            weights = {"S1_SPY_Momentum": 0.35, "S1_BTC_GLD_Rotation": 0.40, "S1_Gold_Inflation": 0.15, "S3_BTC_Donchian": 0.10}
             portfolio_returns = np.zeros(len(strategy_returns))
             for strat, w in weights.items(): portfolio_returns += strategy_returns[strat].values * w
             
